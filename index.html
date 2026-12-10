@@ -252,9 +252,14 @@ if (RM) {
 } else {
   var started = false;
   var start = function(){ if (started) return; started = true; initAnims(); };
-  if (document.fonts && document.fonts.ready) {
-    Promise.race([document.fonts.ready, new Promise(function(r){ setTimeout(r, 700); })]).then(start);
-    setTimeout(start, 900);
+  if (document.fonts && document.fonts.load) {
+    var fontsNeeded = Promise.all([
+      document.fonts.load('700 40px Thmanyah'),
+      document.fonts.load('400 16px Thmanyah'),
+      document.fonts.ready
+    ]);
+    Promise.race([fontsNeeded, new Promise(function(r){ setTimeout(r, 2500); })]).then(start);
+    setTimeout(start, 3200);
   } else { start(); }
 }
 function initAnims(){
@@ -263,17 +268,19 @@ function initAnims(){
   var gw = geoEl.clientWidth || Math.min(window.innerWidth * 0.92, 400);
   var gh = gw * 620 / 400;
   var sx = 400 / gw, sy = 620 / gh;
-  var tw = cardEl0.offsetWidth * sx, th = cardEl0.offsetHeight * sy;
-  var tx = (400 - tw) / 2, ty = (620 - th) / 2, tr = Math.max(6, 20 * sx);
-  var ix = 9 * sx, iy = 9 * sy;
-  tx += ix; ty += iy; tw -= 2 * ix; th -= 2 * iy;
   function n(v){ return Math.round(v * 10) / 10; }
-  var rectTarget = 'M' + n(tx + tr) + ',' + n(ty) + ' H' + n(tx + tw - tr) + ' A' + n(tr) + ',' + n(tr) + ' 0 0 1 ' + n(tx + tw) + ',' + n(ty + tr) + ' V' + n(ty + th - tr) + ' A' + n(tr) + ',' + n(tr) + ' 0 0 1 ' + n(tx + tw - tr) + ',' + n(ty + th) + ' H' + n(tx + tr) + ' A' + n(tr) + ',' + n(tr) + ' 0 0 1 ' + n(tx) + ',' + n(ty + th - tr) + ' V' + n(ty + tr) + ' A' + n(tr) + ',' + n(tr) + ' 0 0 1 ' + n(tx + tr) + ',' + n(ty) + ' Z';
+  function currentRectTarget(){
+    var tw = cardEl0.offsetWidth * sx, th = cardEl0.offsetHeight * sy;
+    var tx = (400 - tw) / 2, ty = (620 - th) / 2, tr = Math.max(6, 20 * sx);
+    var ix = 9 * sx, iy = 9 * sy;
+    tx += ix; ty += iy; tw -= 2 * ix; th -= 2 * iy;
+    return 'M' + n(tx + tr) + ',' + n(ty) + ' H' + n(tx + tw - tr) + ' A' + n(tr) + ',' + n(tr) + ' 0 0 1 ' + n(tx + tw) + ',' + n(ty + tr) + ' V' + n(ty + th - tr) + ' A' + n(tr) + ',' + n(tr) + ' 0 0 1 ' + n(tx + tw - tr) + ',' + n(ty + th) + ' H' + n(tx + tr) + ' A' + n(tr) + ',' + n(tr) + ' 0 0 1 ' + n(tx) + ',' + n(ty + th - tr) + ' V' + n(ty + tr) + ' A' + n(tr) + ',' + n(tr) + ' 0 0 1 ' + n(tx + tr) + ',' + n(ty) + ' Z';
+  }
   var geoTl = gsap.timeline({defaults:{ease:'idk'}});
   geoTl.fromTo('#morphPath', {drawSVG:'0%'}, {drawSVG:'100%', duration:0.7}, 0)
        .fromTo('.ohP', {drawSVG:'0%'}, {drawSVG:'100%', duration:0.65, stagger:0.15}, 0.25)
        .to('.ohP', {autoAlpha:0, duration:0.3}, 0.9)
-       .to('#morphPath', {morphSVG:rectTarget, duration:0.7, ease:'lux'}, 0.9)
+       .to('#morphPath', {morphSVG:function(){ return currentRectTarget(); }, duration:0.7, ease:'lux'}, 0.9)
        .to('#intro', {backgroundColor:'rgba(23,11,2,0)', duration:0.4}, 1.2)
        .to('#intro', {autoAlpha:0, duration:0.3}, 1.5)
        .set('#intro', {display:'none'});
