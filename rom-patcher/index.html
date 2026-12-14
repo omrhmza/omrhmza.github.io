@@ -32,12 +32,13 @@ h1{font-size:clamp(34px,9vw,46px);font-weight:800;line-height:1.12}
 .credit a{color:var(--orange);text-decoration:none}
 input[type=file]{display:none}
 @media (prefers-reduced-motion:reduce){body::before{animation:none}.row,.lang{transition:none}}
+body.nolive *{transition:none !important}
 </style></head><body>
 <main class="card"><div id="shell"></div>
 <button class="lang" id="langBtn" type="button">عربي</button>
 <div id="inner">
-<h1 data-i18n="title">Ciao Nonna</h1>
-<p class="roles" data-i18n="roles">ARABIC TRANSLATION PATCH</p>
+<header class="swap"><h1 data-i18n="title">Ciao Nonna</h1>
+<p class="roles" data-i18n="roles">ARABIC TRANSLATION PATCH</p></header>
 <p class="desc" data-i18n="desc">Choose the original v2.2 ROM from your device. The patch is ready here, and your ROM never leaves your device.</p>
 <div class="divider"><span class="line"></span><span class="diamond"></span><span class="line"></span></div>
 <label class="row" for="rom" id="pickLbl" data-i18n="pick">Choose ROM</label>
@@ -51,10 +52,26 @@ const IPS_B64="UEFUQ0gAAU4AAhaBAAIAAAPDsCkAEP0AAREAEREAARIAESUAAREAETkAARIAEWcAA
 const T={en:{title:"Ciao Nonna",roles:"ARABIC TRANSLATION PATCH",desc:"Choose the original v2.2 ROM from your device. The patch is ready here, and your ROM never leaves your device.",pick:"Choose ROM",go:"Apply patch & download",credit:"Original game by",by:"Arabic translation by Omar Hamza",choose:"Choose the ROM first",done:"Done. The Arabic ROM is downloading.",bad:"Invalid patch",lang:"عربي"},
 ar:{title:"وداعا جدتي",roles:"التعريب العربي الكامل",desc:"اختر روم اللعبة الأصلي v2.2 من جهازك. الباتش جاهز هنا، والروم ما بيطلع من جهازك.",pick:"اختر الروم",go:"طبّق الباتش ونزّل",credit:"اللعبة الأصلية من",by:"التعريب العربي: عمر حمزة",choose:"اختر الروم أولًا",done:"تم. نزل الروم المعرّب.",bad:"باتش غير صالح",lang:"English"}};
 let lang="en";
-function setLang(l){lang=l;document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
+function applyTexts(l){lang=l;document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
  document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=T[l][e.dataset.i18n]);
  document.getElementById("langBtn").textContent=T[l].lang;}
-document.getElementById("langBtn").onclick=()=>setLang(lang==="en"?"ar":"en");
+document.getElementById("langBtn").onclick=()=>{
+ const next=lang==="en"?"ar":"en";
+ if(matchMedia("(prefers-reduced-motion: reduce)").matches){applyTexts(next);return}
+ document.body.classList.add("nolive");
+ setTimeout(()=>document.body.classList.remove("nolive"),800);
+ const movers=document.querySelectorAll(".row,#langBtn,.desc,.credit");
+ const before=[...movers].map(el=>{const r=el.getBoundingClientRect();return[el,r.left,r.top]});
+ const shell=document.getElementById("shell"),head=document.querySelector("header.swap");
+ shell.animate([{opacity:1},{opacity:0,offset:.18},{opacity:1}],{duration:450,easing:"cubic-bezier(.45,0,.55,1)"});
+ head.animate([{opacity:1,transform:"translateY(0)"},{opacity:0,transform:"translateY(-5px)"}],{duration:150,easing:"cubic-bezier(.45,0,.55,1)",fill:"forwards"});
+ setTimeout(()=>{
+  applyTexts(next);
+  head.animate([{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"translateY(0)"}],{duration:320,easing:"cubic-bezier(.45,0,.55,1)",fill:"forwards"});
+  before.forEach(([el,l,t])=>{const r=el.getBoundingClientRect(),dx=l-r.left,dy=t-r.top;
+   if(dx||dy)el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:"translate(0,0)"}],{duration:450,easing:"cubic-bezier(.16,1,.3,1)"});});
+ },150);
+};
 function b64bytes(s){const bin=atob(s),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return a}
 function applyIPS(rom,ips){
  if(String.fromCharCode(...ips.slice(0,5))!=="PATCH")throw new Error(T[lang].bad);
