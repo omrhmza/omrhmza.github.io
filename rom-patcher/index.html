@@ -220,13 +220,13 @@ document.getElementById("go").onclick=async()=>{
  }catch(e){msg.textContent=e.message}
 };
 
-document.getElementById("patchfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;customPatch=new Uint8Array(await f.arrayBuffer());selected="custom";document.getElementById("patchLbl").textContent=f.name;applyHead();
+document.getElementById("patchfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;customPatch=new Uint8Array(await f.arrayBuffer());selected="custom";document.getElementById("patchLbl").textContent=f.name;applyHead()};
 document.getElementById("patchSel").onchange=e=>{selected=e.target.value;if(typeof applyHead==="function")applyHead()};
 document.querySelectorAll('input[name="src"]').forEach(r=>r.onchange=()=>{
  const custom=r.value==="custom"&&r.checked;
  document.getElementById("patchSel").style.display=custom?"none":"";
  document.getElementById("customPick").style.display=custom?"flex":"none";
  selected=custom?"custom":document.getElementById("patchSel").value;
- if(typeof applyHead==="function")applyHead();
+ if(typeof applyHead==="function")applyHead()};
 });
 </script></body></html>
