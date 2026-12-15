@@ -111,6 +111,10 @@ input[type=file]{display:none}
 .step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:var(--orange);color:#170B02;font-weight:800;font-size:14px;flex:none}
 .drop{border-style:dashed !important;padding:18px 15px !important}
 #go:disabled{opacity:.45;cursor:not-allowed}
+input[type=radio]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border-radius:999px;border:1px solid var(--line);background:rgba(246,234,217,.05);cursor:pointer;position:relative;flex:none;transition:border-color .38s cubic-bezier(.25,.6,.35,1),background .45s ease,box-shadow .45s ease}
+input[type=radio]::after{content:'';position:absolute;inset:4px;border-radius:999px;background:var(--orange);transform:scale(0);transition:transform .38s cubic-bezier(.25,.6,.35,1)}
+input[type=radio]:checked{border-color:var(--orange);background:rgba(240,125,30,.10);box-shadow:0 0 0 2.5px rgba(240,125,30,.35)}
+input[type=radio]:checked::after{transform:scale(1)}
 </style></head><body>
 <main class="card"><div id="shell"></div>
 <button class="lang" id="langBtn" type="button">عربي</button>
