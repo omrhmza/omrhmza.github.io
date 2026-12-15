@@ -225,7 +225,7 @@ var I18N = {
         exp1:'ترجمة إنجليزي–عربي', exp2:'تطوير واجهات الويب', exp3:"Ren'Py", exp4:'تحرير رومات الريترو', exp5:'شاعر عربي',
         portfolio:'بورتفوليو', soon:'قريبًا', games:'itch.io', instagram:'انستقرام', email:'راسلني', btn:'EN' }
 };
-var lang = 'en';
+var lang = localStorage.getItem('omrhmza-lang') || 'en';
 var RM = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 var shapes = document.querySelectorAll('.ic svg [pathLength]');
 var dots = document.querySelectorAll('.ic svg .dot');
@@ -238,6 +238,7 @@ function applyTexts(l){
   document.documentElement.lang = l;
   document.documentElement.dir = (l === 'ar') ? 'rtl' : 'ltr';
 }
+if (lang === 'ar') applyTexts('ar');
 function undrawIcons(){
   gsap.set('.ic', {autoAlpha:0});
 }
@@ -305,6 +306,7 @@ document.addEventListener('click', function(e){
 document.getElementById('langBtn').addEventListener('click', function(){
   var next = (lang === 'en') ? 'ar' : 'en';
   lang = next;
+  localStorage.setItem('omrhmza-lang', next);
   if (RM) { applyTexts(next); return; }
   document.body.classList.add('nolive');
   gsap.delayedCall(0.8, function(){ document.body.classList.remove('nolive'); });
