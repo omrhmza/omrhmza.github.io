@@ -164,7 +164,7 @@ document.getElementById("langBtn").onclick=()=>{
  if(matchMedia("(prefers-reduced-motion: reduce)").matches){applyTexts(next);return}
  document.body.classList.add("nolive");
  setTimeout(()=>document.body.classList.remove("nolive"),800);
- const movers=document.querySelectorAll(".row,#langBtn,.desc,.credit");
+ const movers=document.querySelectorAll(".row,.row .ic,.row .lbl,.row .tail,.row .step,.row .sel,#langBtn,.desc,.credit,input[type=radio]");
  const before=[...movers].map(el=>{const r=el.getBoundingClientRect();return[el,r.left,r.top]});
  const shell=document.getElementById("shell"),head=document.querySelector("header.swap");
  shell.animate([{opacity:1},{opacity:0,offset:.18},{opacity:1}],{duration:450,easing:"cubic-bezier(.45,0,.55,1)"});
