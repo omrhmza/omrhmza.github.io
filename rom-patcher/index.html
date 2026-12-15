@@ -120,8 +120,14 @@ input[type=file]{display:none}
 <p class="desc" data-i18n="desc">Choose the original v2.2 ROM from your device. The patch is ready here, and your ROM never leaves your device.</p>
 <div class="divider swap" aria-hidden="true"><span class="line"></span><span class="diamond"></span><span class="line"></span></div>
 <nav class="links swap">
-<label class="row drop"><span class="step">1</span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7.5" width="19" height="10" rx="5"/><path d="M8 11v3M6.5 12.5h3"/></svg></span><span class="lbl" data-i18n="patch">Patch</span><select id="patchSel" class="sel"><option value="ciao">Ciao Nonna — Arabic</option><option value="town">This Town — Arabic</option><option value="custom" data-i18n="custom">Your own patch (.ips)</option></select></label>
+<div class="row drop" style="flex-direction:column;align-items:stretch;gap:12px">
+<div style="display:flex;align-items:center;gap:13px"><span class="step">1</span><span class="lbl" data-i18n="patch">Patch</span></div>
+<label style="display:flex;align-items:center;gap:10px"><input type="radio" name="src" value="mine" checked><span data-i18n="mine">My works</span></label>
+<select id="patchSel" class="sel" style="margin:0;max-width:100%"><option value="ciao">Ciao Nonna — Arabic</option><option value="town">This Town — Arabic</option></select>
+<label style="display:flex;align-items:center;gap:10px"><input type="radio" name="src" value="custom"><span data-i18n="custom">Your own patch (.ips)</span></label>
+<label class="row" for="patchfile" id="customPick" style="display:none"><span class="lbl" id="patchLbl" data-i18n="choosePatch">Choose patch file</span></label>
 <input type="file" id="patchfile" accept=".ips">
+</div>
 <label class="row drop" for="rom"><span class="step">2</span><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M12 15V9M9.5 11.5L12 9l2.5 2.5"/></svg></span><span class="lbl" id="pickLbl" data-i18n="pick">Choose ROM</span></label>
 <input type="file" id="rom">
 <button class="row" id="go" type="button" disabled><span class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11M7.5 11L12 15.5 16.5 11"/><path d="M4 19.5h16"/></svg></span><span class="lbl" data-i18n="go">Save patched copy</span></button>
@@ -145,8 +151,8 @@ function applyHead(){const h=HEAD[selected][lang];
  document.querySelector(".roles").textContent=h.roles;
  document.querySelector(".desc").textContent=h.desc;
  document.getElementById("creditLine").innerHTML=h.credit;}
-const T={en:{title:"Ciao Nonna",roles:"ARABIC TRANSLATION PATCH",desc:"Pick the patch, then the game file, then save the new copy. Everything happens on your device.",pick:"Choose ROM",custom:"Your own patch (.ips)",go:"Save patched copy",patch:"Patch",credit:"Original game by",by:"Arabic translation by Omar Hamza",choose:"Choose the ROM first",done:"Done. The Arabic ROM is downloading.",bad:"Invalid patch",wrong:"Wrong ROM — checksum does not match this patch",lang:"عربي"},
-ar:{title:"وداعا جدتي",roles:"التعريب العربي الكامل",desc:"اختر الباتش، بعدين ملف اللعبة، واحفظ النسخة الجديدة. كل شي بيصير على جهازك.",pick:"اختر الروم",custom:"باتشك الخاص (.ips)",go:"احفظ النسخة المعدلة",patch:"الباتش",credit:"اللعبة الأصلية من",by:"التعريب العربي: عمر حمزة",choose:"اختر الروم أولًا",done:"تم. نزل الروم المعرّب.",bad:"باتش غير صالح",wrong:"روم غلط — التشيك سوم ما بيطابق هاد الباتش",lang:"English"}};
+const T={en:{title:"Ciao Nonna",roles:"ARABIC TRANSLATION PATCH",desc:"Pick the patch, then the game file, then save the new copy. Everything happens on your device.",pick:"Choose ROM",custom:"Your own patch",mine:"My works",choosePatch:"Choose patch file",go:"Save patched copy",patch:"Patch",credit:"Original game by",by:"Arabic translation by Omar Hamza",choose:"Choose the ROM first",done:"Done. The Arabic ROM is downloading.",bad:"Invalid patch",wrong:"Wrong ROM — checksum does not match this patch",lang:"عربي"},
+ar:{title:"وداعا جدتي",roles:"التعريب العربي الكامل",desc:"اختر الباتش، بعدين ملف اللعبة، واحفظ النسخة الجديدة. كل شي بيصير على جهازك.",pick:"اختر الروم",custom:"باتش خاص",mine:"أعمالي",choosePatch:"اختر ملف الباتش",go:"احفظ النسخة المعدلة",patch:"الباتش",credit:"اللعبة الأصلية من",by:"التعريب العربي: عمر حمزة",choose:"اختر الروم أولًا",done:"تم. نزل الروم المعرّب.",bad:"باتش غير صالح",wrong:"روم غلط — التشيك سوم ما بيطابق هاد الباتش",lang:"English"}};
 let lang="en";
 function applyTexts(l){lang=l;document.documentElement.lang=l;document.documentElement.dir=l==="ar"?"rtl":"ltr";
  document.querySelectorAll("[data-i18n]").forEach(e=>e.textContent=T[l][e.dataset.i18n]);
@@ -213,5 +219,12 @@ document.getElementById("go").onclick=async()=>{
 };
 
 document.getElementById("patchfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;customPatch=new Uint8Array(await f.arrayBuffer());selected="custom";document.getElementById("patchLbl").textContent=f.name;applyHead();
-document.getElementById("patchSel").onchange=e=>{selected=e.target.value;if(selected==="custom")document.getElementById("patchfile").click();if(typeof applyHead==="function")applyHead()};
+document.getElementById("patchSel").onchange=e=>{selected=e.target.value;if(typeof applyHead==="function")applyHead()};
+document.querySelectorAll('input[name="src"]').forEach(r=>r.onchange=()=>{
+ const custom=r.value==="custom"&&r.checked;
+ document.getElementById("patchSel").style.display=custom?"none":"";
+ document.getElementById("customPick").style.display=custom?"flex":"none";
+ selected=custom?"custom":document.getElementById("patchSel").value;
+ if(typeof applyHead==="function")applyHead();
+});
 </script></body></html>
