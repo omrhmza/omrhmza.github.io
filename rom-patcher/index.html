@@ -115,6 +115,10 @@ input[type=radio]{appearance:none;-webkit-appearance:none;width:20px;height:20px
 input[type=radio]::after{content:'';position:absolute;inset:4px;border-radius:999px;background:var(--orange);transform:scale(0);transition:transform .38s cubic-bezier(.25,.6,.35,1)}
 input[type=radio]:checked{border-color:var(--orange);background:rgba(240,125,30,.10);box-shadow:0 0 0 2.5px rgba(240,125,30,.35)}
 input[type=radio]:checked::after{transform:scale(1)}
+#go{transition:opacity .45s ease,transform .38s cubic-bezier(.25,.6,.35,1),box-shadow .45s ease,background .45s ease,border-color .45s ease}
+#msg{transition:opacity .45s ease}
+.swapin{animation:swapin .45s cubic-bezier(.16,1,.3,1)}
+@keyframes swapin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
 </style></head><body>
 <main class="card"><div id="shell"></div>
 <button class="lang" id="langBtn" type="button">عربي</button>
@@ -226,10 +230,11 @@ document.getElementById("go").onclick=async()=>{
 
 document.getElementById("patchfile").onchange=async e=>{const f=e.target.files[0];if(!f)return;customPatch=new Uint8Array(await f.arrayBuffer());selected="custom";document.getElementById("patchLbl").textContent=f.name;applyHead()};
 document.getElementById("patchSel").onchange=e=>{selected=e.target.value;if(typeof applyHead==="function")applyHead()};
+function showEl(el,show,flex){if(show){el.style.display=flex?"flex":"";el.classList.remove("swapin");void el.offsetWidth;el.classList.add("swapin")}else{el.animate([{opacity:1,transform:"translateY(0)"},{opacity:0,transform:"translateY(-6px)"}],{duration:180,easing:"cubic-bezier(.45,0,.55,1)",fill:"forwards"}).onfinish=()=>{el.style.display="none"}}}
 document.querySelectorAll('input[name="src"]').forEach(r=>r.onchange=()=>{
  const custom=r.value==="custom"&&r.checked;
- document.getElementById("patchSel").style.display=custom?"none":"";
- document.getElementById("customPick").style.display=custom?"flex":"none";
+ showEl(document.getElementById("patchSel"),!custom,false);
+ showEl(document.getElementById("customPick"),custom,true);
  selected=custom?"custom":document.getElementById("patchSel").value;
  if(typeof applyHead==="function")applyHead();
 });
