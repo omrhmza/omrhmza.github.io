@@ -233,8 +233,13 @@ document.getElementById("patchSel").onchange=e=>{selected=e.target.value;if(type
 function showEl(el,show,flex){el.getAnimations().forEach(a=>a.cancel());if(show){el.style.display=flex?"flex":"";el.style.opacity="";el.classList.remove("swapin");void el.offsetWidth;el.classList.add("swapin")}else{el.animate([{opacity:1,transform:"translateY(0)"},{opacity:0,transform:"translateY(-6px)"}],{duration:180,easing:"cubic-bezier(.45,0,.55,1)",fill:"forwards"}).onfinish=()=>{el.style.display="none"}}}
 document.querySelectorAll('input[name="src"]').forEach(r=>r.onchange=()=>{
  const custom=r.value==="custom"&&r.checked;
- showEl(document.getElementById("patchSel"),!custom,false);
- showEl(document.getElementById("customPick"),custom,true);
+ const hideEl=document.getElementById(custom?"patchSel":"customPick");
+ const showTarget=document.getElementById(custom?"customPick":"patchSel");
+ hideEl.getAnimations().forEach(a=>a.cancel());
+ hideEl.animate([{opacity:1,transform:"translateY(0)"},{opacity:0,transform:"translateY(-6px)"}],{duration:180,easing:"cubic-bezier(.45,0,.55,1)",fill:"forwards"}).onfinish=()=>{
+  hideEl.style.display="none";
+  showEl(showTarget,true,custom);
+ };
  selected=custom?"custom":document.getElementById("patchSel").value;
  if(typeof applyHead==="function")applyHead();
 });
