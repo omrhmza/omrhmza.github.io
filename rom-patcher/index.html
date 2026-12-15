@@ -122,9 +122,11 @@ input[type=file]{display:none}
 <nav class="links swap">
 <div class="row drop" style="flex-direction:column;align-items:stretch;gap:12px">
 <div style="display:flex;align-items:center;gap:13px"><span class="step">1</span><span class="lbl" data-i18n="patch">Patch</span></div>
+<div style="display:flex;gap:18px">
 <label style="display:flex;align-items:center;gap:10px"><input type="radio" name="src" value="mine" checked><span data-i18n="mine">My works</span></label>
+<label style="display:flex;align-items:center;gap:10px"><input type="radio" name="src" value="custom"><span data-i18n="custom">Your own patch</span></label>
+</div>
 <select id="patchSel" class="sel" style="margin:0;max-width:100%"><option value="ciao">Ciao Nonna — Arabic</option><option value="town">This Town — Arabic</option></select>
-<label style="display:flex;align-items:center;gap:10px"><input type="radio" name="src" value="custom"><span data-i18n="custom">Your own patch (.ips)</span></label>
 <label class="row" for="patchfile" id="customPick" style="display:none"><span class="lbl" id="patchLbl" data-i18n="choosePatch">Choose patch file</span></label>
 <input type="file" id="patchfile" accept=".ips">
 </div>
