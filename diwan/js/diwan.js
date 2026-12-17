@@ -1,142 +1,143 @@
 /* افتتاحية العين + بحث وتصنيف الديوان.
    مصدر هذا الملف: ~/workspace/tools/diwan.js — الباني ينسخه إلى
    diwan/js/diwan.js، فعدّله هناك لا في الناتج.
-   الإطار (إصلاح عمر 17 كانون الأول 2026): كان مستطيلًا مستدير الحواف
-   عائمًا لا يغطي شيئًا ويقفز حجمه مع ظهور/اختفاء شريط المتصفح العلوي.
-   الآن: (1) أبعاد ثابتة مقفلة عند التحميل، ولا يُعاد القياس إلا إذا
-   تغيّر العرض (تدوير/نافذة)، فتغيّر الارتفاع وحده من شريط المتصفح لا
-   يحرّك الإطار ولا العين. ارتفاع الإطار بـ100lvh (الشريط مخفي) لا
-   100svh: بـsvh كان الإطار يقصر عن الشاشة عند اختفاء الشريط فتظهر
-   فجوة أسفله (تصحيح عمر)؛ بـlvh يصل لآخر الشاشة دائمًا، وعند ظهور
-   الشريط يكون حدّه السفلي تحت المنطقة الظاهرة فينكشف تدريجيًا مع
-   اختفاء الشريط — بلا قفز لأن الأبعاد لا تتغير أصلًا. تمركز العين
-   وحده على 100svh حتى تبقى بمنتصف الشاشة الظاهرة أثناء الافتتاحية.
-   (2) الإطار يطابق حافة عمود
-   المحتوى نفسه (نفس max-width وحشوة #content) فيصير حدّ لوحة الأدوات
-   وقائمة القصائد لا مستطيلًا عائمًا حول فراغ.
-   القصّ (طلب عمر: «اريد خارجه ما يظهر شي بس داخله»): الإطار نافذة —
-   قناع ثابت (#mask داخل #geo) يغطي كل ما خارج الإطار بلون الخلفية
-   الصافي، فلا يظهر خارجه محتوى ولا توهّج، والمحتوى يمرّ تحته عند
-   التمرير فيُقصّ نظيفًا عند حدّ الإطار. يظهر القناع مع نهاية المورف،
-   فالعين أثناء الافتتاحية ظاهرة كاملة ثم يبدأ القصّ. */
+   الافتتاحية (قرار عمر 17 كانون الأول 2026): أُلغي إطار الصفحة
+   نهائيًا — لا إطار ولا قناع قصّ ولا تمرير مقيّد بعد الافتتاحية.
+   العين المتجهة تُرسم كحبر (بلا نبض) ثم تتحول بـMorphSVG مصغّرةً
+   إلى حدّ مربع البحث نفسه: يُقاس موضع #q وحجمه من DOM عند التشغيل
+   فيطابق مسارُها المستطيلَ المستدير (14px) تمامًا على الهاتف
+   وسطح المكتب، وتظهر اللوحة والقائمة أثناء التحول، ثم تلمع العين
+   برتقالية لحظة فوق الحدّ وتتلاشى بينما يظهر حدّ البحث الطبيعي
+   تحتها. أثناء الافتتاحية حدّ #q شفاف (html.splash في diwan.css)
+   حتى لا يظهر حدّان. زيارة مكررة بالجلسة أو تقليل الحركة: الصفحة
+   مباشرة بلا افتتاحية. */
 (function(){
-  var FRAME_D='', AYN_D=document.getElementById('ayn').getAttribute('d');
+  var AYN_D=document.getElementById('ayn').getAttribute('d');
+  var q=document.getElementById('q');
   var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var KEY='diwan-ayn-splash';
-  var tl=null, finished=false;
-  var VW=0, VH=0, VS=0; /* أبعاد مقفلة: لا تتغير مع شريط المتصفح.
-     VH ارتفاع الإطار بـ100lvh، VS ارتفاع التمركز بـ100svh */
-  function probeH(unit){
+  var tl=null, finished=false, starting=false;
+  var VW=0, VH=0, SEARCH_D='';
+  function probeSvh(){
     var probe=document.createElement('div');
-    probe.style.cssText='position:fixed;top:0;left:0;width:0;height:100'+unit+';visibility:hidden;pointer-events:none';
+    probe.style.cssText='position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
     document.body.appendChild(probe);
     var h=probe.offsetHeight;
     probe.remove();
     return h;
   }
-  function measure(){
-    VW=window.innerWidth;
-    VH=probeH('lvh')||window.innerHeight;
-    VS=probeH('svh')||VH;
+  function roundedRect(x,y,w,h,r){
+    var x2=x+w, y2=y+h;
+    return 'M'+(x+r)+','+y+' H'+(x2-r)+' A'+r+','+r+' 0 0 1 '+x2+','+(y+r)+
+           ' V'+(y2-r)+' A'+r+','+r+' 0 0 1 '+(x2-r)+','+y2+
+           ' H'+(x+r)+' A'+r+','+r+' 0 0 1 '+x+','+(y2-r)+
+           ' V'+(y+r)+' A'+r+','+r+' 0 0 1 '+(x+r)+','+y+' Z';
   }
+  /* يقيس الشاشة ومربع البحث ويعيد مسار العين ممركزًا على الشاشة.
+     يُستدعى والمحتوى بموضعه النهائي (بلا إزاحة ظهور) والتمرير صفر،
+     فإحداثيات #q من getBoundingClientRect تطابق إحداثيات #geo
+     الثابت أعلى الشاشة. الارتفاع بـ100svh ثابت لا يقفز مع شريط
+     المتصفح، والعين تختفي بعد الافتتاحية فلا إطار يلاحق التمرير. */
   function layout(){
-    if(!VW)measure();
-    var W=VW, H=VH;
+    VW=window.innerWidth;
+    VH=probeSvh()||window.innerHeight;
     var svg=document.getElementById('geo');
-    svg.setAttribute('viewBox','0 0 '+W+' '+H);
+    svg.setAttribute('viewBox','0 0 '+VW+' '+VH);
     svg.setAttribute('preserveAspectRatio','none');
-    /* حافة عمود المحتوى: #content ‏max-width:680 وحشوة
-       clamp(30px,11vw,64px) — الإطار على نفس الحافة بالضبط،
-       وحوافه 26px كحواف لوحة الأدوات، فيقرأ حدًّا للعمود. */
-    var colW=Math.min(W,680);
-    var pad=Math.min(64,Math.max(30,W*0.11));
-    var x=Math.round(((W-colW)/2+pad)*10)/10, x2=W-x;
-    var y=14, y2=H-y, r=26;
-    FRAME_D='M'+(x+r)+','+y+' H'+(x2-r)+' A'+r+','+r+' 0 0 1 '+x2+','+(y+r)+
-            ' V'+(y2-r)+' A'+r+','+r+' 0 0 1 '+(x2-r)+','+y2+
-            ' H'+(x+r)+' A'+r+','+r+' 0 0 1 '+x+','+(y2-r)+
-            ' V'+(y+r)+' A'+r+','+r+' 0 0 1 '+(x+r)+','+y+' Z';
-    /* قناع القصّ: مستطيل الشاشة كله بثقب على شكل الإطار نفسه
-       (evenodd) — خارجه خلفية صافية، وداخله المحتوى والتوهّج.
-       يُنشأ مرة ويُحدَّث مع كل layout (تغيّر عرض فقط). */
-    var mask=document.getElementById('mask');
-    if(!mask){
-      mask=document.createElementNS('http://www.w3.org/2000/svg','path');
-      mask.setAttribute('id','mask');
-      mask.setAttribute('fill-rule','evenodd');
-      svg.insertBefore(mask,document.getElementById('ayn'));
-    }
-    mask.setAttribute('d','M0,0 H'+W+' V'+H+' H0 Z '+FRAME_D);
-    // scale the 400x700 mockup canvas to fit, centred on the small
-    // viewport (VS) so the ع sits mid visible screen during splash
-    var s=Math.min(W/400,VS/700), ox=(W-400*s)/2, oy=(VS-700*s)/2;
-    var scaled=AYN_D.replace(/-?\d*\.?\d+/g,(function(){var n=0;return function(m){
+    var r=q.getBoundingClientRect();
+    /* المسار على منتصف سماكة الحدّ (inset نصف بكسل) ونصف قطر
+       13.5 = حواف البحث 14px ناقص نصف السماكة، فيجلس فوق الحدّ
+       الحقيقي تمامًا لا داخله ولا خارجه. */
+    SEARCH_D=roundedRect(
+      Math.round((r.left+0.5)*10)/10, Math.round((r.top+0.5)*10)/10,
+      Math.round((r.width-1)*10)/10, Math.round((r.height-1)*10)/10, 13.5);
+    // scale the 400x700 mockup canvas to fit, centred on screen
+    var s=Math.min(VW/400,VH/700), ox=(VW-400*s)/2, oy=(VH-700*s)/2;
+    return AYN_D.replace(/-?\d*\.?\d+/g,(function(){var n=0;return function(m){
       var v=parseFloat(m); var out=(n%2===0)?(ox+v*s):(oy+v*s); n++; return Math.round(out*10)/10;
     };})());
-    return scaled;
   }
   function finish(){
     finished=true;
     try{sessionStorage.setItem(KEY,'1');}catch(e){}
     document.documentElement.classList.remove('splash');
-    gsap.set('#ayn',{attr:{d:FRAME_D},fillOpacity:0,stroke:'rgba(240,125,30,.55)',strokeWidth:1.5,
-      strokeDasharray:'none',strokeDashoffset:0,opacity:1});
-    gsap.set('#content',{clearProps:'opacity,visibility,transform'});
-    gsap.set('#mask',{opacity:1});
+    q.classList.remove('border-in');
+    if(typeof gsap!=='undefined'){
+      gsap.set('#ayn',{opacity:0});
+      gsap.set('#content',{clearProps:'opacity,visibility,transform'});
+    }
   }
   function build(){
     finished=false;
-    if(Math.abs(window.innerWidth-VW)>1)measure();
+    window.scrollTo(0,0);
+    q.classList.remove('border-in');
+    /* قياس مربع البحث بموضعه النهائي قبل إزاحة الظهور */
+    gsap.set('#content',{clearProps:'opacity,visibility,transform'});
     var scaled=layout();
     var el=document.getElementById('ayn');
     gsap.set(el,{attr:{d:scaled},fillOpacity:0,stroke:'#F6EAD9',strokeWidth:2.5,opacity:1});
     var len=el.getTotalLength();
     gsap.set(el,{strokeDasharray:len,strokeDashoffset:len});
     gsap.set('#content',{autoAlpha:0,y:14});
-    gsap.set('#mask',{opacity:0});
     tl=gsap.timeline({defaults:{ease:'power3.out'},onComplete:finish});
     tl.to(el,{strokeDashoffset:0,duration:1.2,ease:'power2.inOut'})
       .to(el,{fillOpacity:1,duration:0.45,ease:'power2.out'},'-=0.45')
       .set(el,{strokeDasharray:'none',strokeDashoffset:0})
       .addLabel('morph')
-      .to('#ayn',{morphSVG:{shape:FRAME_D,shapeIndex:'auto'},duration:1.5,ease:'power3.inOut'},'morph')
-      .to('#ayn',{fillOpacity:0,duration:1.1,ease:'power2.inOut'},'morph')
-      .to('#ayn',{strokeWidth:1.5,stroke:'rgba(240,125,30,.55)',duration:1.2,ease:'power2.inOut'},'morph+=0.2')
-      .to('#content',{autoAlpha:1,y:0,duration:0.8},'morph+=1.15')
-      .to('#mask',{opacity:1,duration:0.8},'morph+=1.15');
+      .to('#ayn',{morphSVG:{shape:SEARCH_D,shapeIndex:'auto'},duration:1.25,ease:'power3.inOut'},'morph')
+      .to('#ayn',{fillOpacity:0,duration:0.95,ease:'power2.inOut'},'morph')
+      .to('#ayn',{strokeWidth:1.5,stroke:'#F07D1E',duration:1.05,ease:'power2.inOut'},'morph+=0.2')
+      .to('#content',{autoAlpha:1,y:0,duration:0.75},'morph+=0.6')
+      /* وصلت العين حدًّا لمربع البحث: لمعة برتقالية قصيرة، ثم
+         تتلاشى وحدّ البحث الطبيعي يظهر تحتها بنفس اللحظة. */
+      .addLabel('land','morph+=1.25')
+      .call(function(){q.classList.add('border-in');},null,'land+=0.35')
+      .to('#ayn',{opacity:0,duration:0.55,ease:'power2.out'},'land+=0.35');
     var t=new URLSearchParams(location.search).get('t');
     if(t!==null){tl.pause(parseFloat(t)||0);}
   }
+  /* انتظار الخط (بسقف 600ms) حتى لا يتحرك موضع مربع البحث بعد
+     قياسه؛ العين والمحتوى مخفيان أثناء الانتظار القصير. */
+  function scheduleBuild(){
+    if(starting)return;
+    starting=true;
+    var ready=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
+    Promise.race([ready,new Promise(function(res){setTimeout(res,600);})])
+      .then(function(){starting=false; if(!finished)build();});
+  }
   if(typeof gsap==='undefined'||typeof MorphSVGPlugin==='undefined'){
+    document.getElementById('ayn').style.opacity='0';
     document.documentElement.classList.remove('splash'); return;
   }
   gsap.registerPlugin(MorphSVGPlugin);
   var played=false;
   try{played=sessionStorage.getItem(KEY)==='1';}catch(e){}
-  layout();
-  if(RM||played){ finish(); } else { build(); }
+  if(RM||played){ finish(); } else { scheduleBuild(); }
   document.addEventListener('click',function(e){
-    if(tl&&tl.isActive()&&e.target.id!=='replay'){ tl.progress(1); finish(); }
+    if(e.target.id==='replay')return;
+    if(tl&&tl.isActive()){ tl.progress(1); finish(); }
+    else if(starting&&!finished){ finish(); }
   });
   document.getElementById('replay').addEventListener('click',function(){
     if(RM)return;
     window.scrollTo(0,0);
+    finished=false;
     document.documentElement.classList.add('splash');
     if(tl)tl.kill();
-    build();
+    scheduleBuild();
   });
   var rz;
   window.addEventListener('resize',function(){
-    /* تغيّر الارتفاع وحده = شريط المتصفح يظهر/يختفي: تجاهل تام،
-       الإطار والعين لا يقفزان. إعادة القياس عند تغيّر العرض فقط. */
-    if(Math.abs(window.innerWidth-VW)<2)return;
+    /* بعد الافتتاحية لا إطار ولا عين ظاهرة: لا شيء يُعاد قياسه،
+       والتمرير وشريط المتصفح لا يحرّكان شيئًا. أثناءها، تغيّر
+       العرض وحده (تدوير/نافذة) يعيد الافتتاحية بقياس جديد حتى
+       يبقى هدف المورف مطابقًا لمربع البحث. */
+    if(finished||Math.abs(window.innerWidth-VW)<2)return;
     clearTimeout(rz);
     rz=setTimeout(function(){
-      if(Math.abs(window.innerWidth-VW)<2)return;
-      if(tl&&tl.isActive()){tl.progress(1);}
-      measure();
-      layout();
-      if(finished)finish();
+      if(finished||Math.abs(window.innerWidth-VW)<2)return;
+      if(tl)tl.kill();
+      scheduleBuild();
     },150);
   });
 })();
