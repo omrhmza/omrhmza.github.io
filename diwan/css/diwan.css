@@ -28,7 +28,9 @@ body.page-diwan::before,body.page-poem::before{content:'';position:fixed;inset:-
 body.page-diwan,body.page-diwan *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body.page-diwan{margin:0;background:var(--bg);color:var(--ink);font-family:'Thmanyah',Georgia,serif;direction:rtl;position:relative;overflow-x:hidden}
-body.page-diwan #geo{position:fixed;inset:0;width:100vw;height:100dvh;z-index:5;pointer-events:none}
+/* 100svh لا 100dvh: الارتفاع ثابت لا يقفز مع ظهور/اختفاء شريط
+   المتصفح العلوي، والإطار مرسوم بأبعاد مقفلة في diwan.js تطابقها */
+body.page-diwan #geo{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100svh;z-index:5;pointer-events:none}
 body.page-diwan #ayn{fill:var(--ink);fill-opacity:0;stroke:var(--orange);stroke-width:0;stroke-linejoin:round;opacity:0}
 body.page-diwan #content{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:64px clamp(30px,11vw,64px) 72px}
 html.splash{overflow:hidden}
