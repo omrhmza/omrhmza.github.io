@@ -56,13 +56,18 @@
       var v=parseFloat(m); var out=(n%2===0)?(ox+v*s):(oy+v*s); n++; return Math.round(out*10)/10;
     };})());
   }
+  /* رأس الصفحة فقط يُحرَّك (عنوان + لوحة بحث)؛ قائمة القصائد الطويلة
+     لا تُحرَّك ولا تُبهَت أثناء المورف — تلاشي/إزاحة عنصر بارتفاع
+     آلاف البكسلات كان أكبر سبب لانخفاض الفريمات على الهاتف. */
+  var HEAD='#content h1,#content .sub,#tools';
+  var REST='#content .item,#content footer';
   function finish(){
     finished=true;
     document.documentElement.classList.remove('splash');
     q.classList.remove('border-in');
     if(typeof gsap!=='undefined'){
       gsap.set('#ayn',{opacity:0});
-      gsap.set('#content',{clearProps:'opacity,visibility,transform'});
+      gsap.set('#content,'+HEAD+','+REST,{clearProps:'opacity,visibility,transform'});
     }
   }
   function build(){
@@ -70,22 +75,31 @@
     window.scrollTo(0,0);
     q.classList.remove('border-in');
     /* قياس مربع البحث بموضعه النهائي قبل إزاحة الظهور */
-    gsap.set('#content',{clearProps:'opacity,visibility,transform'});
+    gsap.set('#content,'+HEAD+','+REST,{clearProps:'opacity,visibility,transform'});
     var scaled=layout();
     var el=document.getElementById('ayn');
     gsap.set(el,{attr:{d:scaled},fillOpacity:0,stroke:'#F6EAD9',strokeWidth:2.5,opacity:1});
     var len=el.getTotalLength();
     gsap.set(el,{strokeDasharray:len,strokeDashoffset:len});
-    gsap.set('#content',{autoAlpha:0,y:14});
+    /* المحتوى نفسه ثابت لا يُحرَّك؛ الرأس يظهر بحركة، والقائمة
+       تظهر دفعة واحدة بعد وصول العين (انظر الخط الزمني). */
+    gsap.set('#content',{opacity:1,visibility:'visible'});
+    gsap.set(HEAD,{autoAlpha:0,y:14,force3D:true});
+    gsap.set(REST,{autoAlpha:0});
     tl=gsap.timeline({defaults:{ease:'power3.out'},onComplete:finish});
     tl.to(el,{strokeDashoffset:0,duration:1.2,ease:'power2.inOut'})
       .to(el,{fillOpacity:1,duration:0.45,ease:'power2.out'},'-=0.45')
       .set(el,{strokeDasharray:'none',strokeDashoffset:0})
       .addLabel('morph')
       .to('#ayn',{morphSVG:{shape:SEARCH_D,shapeIndex:'auto'},duration:1.25,ease:'power3.inOut'},'morph')
-      .to('#ayn',{fillOpacity:0,duration:0.95,ease:'power2.inOut'},'morph')
+      /* التعبئة تختفي أسرع: إعادة رسم تعبئة كبيرة كل فريم أثناء
+         المورف مكلفة، وبعد 0.6 ثانية العين خطٌّ فقط. */
+      .to('#ayn',{fillOpacity:0,duration:0.6,ease:'power2.inOut'},'morph')
       .to('#ayn',{strokeWidth:1.5,stroke:'#F07D1E',duration:1.05,ease:'power2.inOut'},'morph+=0.2')
-      .to('#content',{autoAlpha:1,y:0,duration:0.75},'morph+=0.6')
+      .to(HEAD,{autoAlpha:1,y:0,duration:0.75,force3D:true},'morph+=0.6')
+      /* القائمة تظهر بعد انتهاء المورف لا أثناءه، بتلاشٍ قصير
+         بلا إزاحة، فلا تنافس العين على الفريمات. */
+      .to(REST,{autoAlpha:1,duration:0.45,ease:'power2.out'},'morph+=1.3')
       /* وصلت العين حدًّا لمربع البحث: لمعة برتقالية قصيرة، ثم
          تتلاشى وحدّ البحث الطبيعي يظهر تحتها بنفس اللحظة. */
       .addLabel('land','morph+=1.25')
@@ -108,6 +122,9 @@
     document.documentElement.classList.remove('splash'); return;
   }
   gsap.registerPlugin(MorphSVGPlugin);
+  /* بلا تنعيم تأخير: عند سقوط فريم لا يتمدد زمن الحركة فيُحسّ
+     ببطء؛ الحركة تلحق بالزمن الحقيقي دائمًا. */
+  gsap.ticker.lagSmoothing(0);
   if(RM){ finish(); } else { scheduleBuild(); }
   document.addEventListener('click',function(e){
     if(e.target.id==='replay')return;
