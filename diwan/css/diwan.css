@@ -33,6 +33,13 @@ body.page-diwan{margin:0;background:var(--bg);color:var(--ink);font-family:'Thma
    100svh ثابت أثناء الافتتاحية القصيرة، وبعدها العين مخفية فلا
    شيء يقفز أو يلاحق التمرير وشريط المتصفح. */
 body.page-diwan #geo{position:fixed;top:0;left:0;width:100vw;height:100vh;height:100svh;z-index:5;pointer-events:none}
+/* أداء الافتتاحية: توهّج الخلفية (طبقة أكبر من الشاشة) يتوقف
+   أثناء رسم العين وتحوّلها ثم يستأنف، وطبقة العين على GPU
+   أثناء الافتتاحية فقط، وظل لوحة الأدوات الكبير ينتظر نهايتها
+   (يظهر بانتقال ناعم) حتى لا يُعاد رسمه كل فريم مع التلاشي. */
+html.splash body.page-diwan::before{animation-play-state:paused}
+html.splash body.page-diwan #geo{will-change:transform;transform:translateZ(0)}
+html.splash body.page-diwan #tools{box-shadow:none}
 body.page-diwan #ayn{fill:var(--ink);fill-opacity:0;stroke:var(--orange);stroke-width:0;stroke-linejoin:round;opacity:0}
 body.page-diwan #content{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:64px clamp(30px,11vw,64px) 72px}
 html.splash{overflow:hidden}
@@ -45,7 +52,7 @@ body.page-diwan .sub::after{content:'';display:block;width:min(240px,60%);height
 body.page-diwan #tools{position:relative;margin:0 0 18px;padding:24px 22px 20px;
   background:linear-gradient(165deg,var(--card1),var(--card2));
   border:1px solid rgba(240,125,30,.18);border-radius:26px;
-  box-shadow:0 30px 60px rgba(0,0,0,.5)}
+  box-shadow:0 30px 60px rgba(0,0,0,.5);transition:box-shadow .5s ease}
 body.page-diwan #tools::after{content:'';position:absolute;inset:9px;border:1px solid rgba(240,125,30,.35);border-radius:20px;pointer-events:none}
 body.page-diwan #q{width:100%;background:rgba(246,234,217,.05);border:1px solid var(--line);border-radius:14px;color:var(--ink);font-family:inherit;font-size:16px;padding:12px 15px;outline:none;
   transition:background .45s ease,border-color .45s ease,box-shadow .45s ease}
@@ -69,6 +76,7 @@ body.page-diwan #count{color:var(--muted);font-size:13.5px;font-weight:700;margi
 body.page-diwan #empty{color:var(--muted);text-align:center;padding:34px 0;font-size:14px;line-height:1.7}
 /* كل قصيدة صفٌّ كصفوف روابط البطاقة */
 body.page-diwan .item{display:block;margin:0 0 11px;padding:12px 15px;color:var(--ink);text-decoration:none;
+  content-visibility:auto;contain-intrinsic-size:auto 96px;
   background:rgba(246,234,217,.03);border:1px solid var(--line);border-radius:14px;
   transition:transform .38s var(--ease),box-shadow .45s ease,background .45s ease,border-color .45s ease;
   -webkit-tap-highlight-color:transparent}
