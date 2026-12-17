@@ -3,24 +3,41 @@
    diwan/js/diwan.js، فعدّله هناك لا في الناتج.
    الإطار (إصلاح عمر 17 كانون الأول 2026): كان مستطيلًا مستدير الحواف
    عائمًا لا يغطي شيئًا ويقفز حجمه مع ظهور/اختفاء شريط المتصفح العلوي.
-   الآن: (1) أبعاد ثابتة مقاسة بـ100svh ومقفلة عند التحميل، ولا يُعاد
-   القياس إلا إذا تغيّر العرض (تدوير/نافذة)، فتغيّر الارتفاع وحده من
-   شريط المتصفح لا يحرّك الإطار ولا العين. (2) الإطار يطابق حافة عمود
+   الآن: (1) أبعاد ثابتة مقفلة عند التحميل، ولا يُعاد القياس إلا إذا
+   تغيّر العرض (تدوير/نافذة)، فتغيّر الارتفاع وحده من شريط المتصفح لا
+   يحرّك الإطار ولا العين. ارتفاع الإطار بـ100lvh (الشريط مخفي) لا
+   100svh: بـsvh كان الإطار يقصر عن الشاشة عند اختفاء الشريط فتظهر
+   فجوة أسفله (تصحيح عمر)؛ بـlvh يصل لآخر الشاشة دائمًا، وعند ظهور
+   الشريط يكون حدّه السفلي تحت المنطقة الظاهرة فينكشف تدريجيًا مع
+   اختفاء الشريط — بلا قفز لأن الأبعاد لا تتغير أصلًا. تمركز العين
+   وحده على 100svh حتى تبقى بمنتصف الشاشة الظاهرة أثناء الافتتاحية.
+   (2) الإطار يطابق حافة عمود
    المحتوى نفسه (نفس max-width وحشوة #content) فيصير حدّ لوحة الأدوات
-   وقائمة القصائد لا مستطيلًا عائمًا حول فراغ. */
+   وقائمة القصائد لا مستطيلًا عائمًا حول فراغ.
+   القصّ (طلب عمر: «اريد خارجه ما يظهر شي بس داخله»): الإطار نافذة —
+   قناع ثابت (#mask داخل #geo) يغطي كل ما خارج الإطار بلون الخلفية
+   الصافي، فلا يظهر خارجه محتوى ولا توهّج، والمحتوى يمرّ تحته عند
+   التمرير فيُقصّ نظيفًا عند حدّ الإطار. يظهر القناع مع نهاية المورف،
+   فالعين أثناء الافتتاحية ظاهرة كاملة ثم يبدأ القصّ. */
 (function(){
   var FRAME_D='', AYN_D=document.getElementById('ayn').getAttribute('d');
   var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var KEY='diwan-ayn-splash';
   var tl=null, finished=false;
-  var VW=0, VH=0; /* أبعاد مقفلة: لا تتغير مع شريط المتصفح */
+  var VW=0, VH=0, VS=0; /* أبعاد مقفلة: لا تتغير مع شريط المتصفح.
+     VH ارتفاع الإطار بـ100lvh، VS ارتفاع التمركز بـ100svh */
+  function probeH(unit){
+    var probe=document.createElement('div');
+    probe.style.cssText='position:fixed;top:0;left:0;width:0;height:100'+unit+';visibility:hidden;pointer-events:none';
+    document.body.appendChild(probe);
+    var h=probe.offsetHeight;
+    probe.remove();
+    return h;
+  }
   function measure(){
     VW=window.innerWidth;
-    var probe=document.createElement('div');
-    probe.style.cssText='position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
-    document.body.appendChild(probe);
-    VH=probe.offsetHeight||window.innerHeight;
-    probe.remove();
+    VH=probeH('lvh')||window.innerHeight;
+    VS=probeH('svh')||VH;
   }
   function layout(){
     if(!VW)measure();
@@ -39,8 +56,20 @@
             ' V'+(y2-r)+' A'+r+','+r+' 0 0 1 '+(x2-r)+','+y2+
             ' H'+(x+r)+' A'+r+','+r+' 0 0 1 '+x+','+(y2-r)+
             ' V'+(y+r)+' A'+r+','+r+' 0 0 1 '+(x+r)+','+y+' Z';
-    // scale the 400x700 mockup canvas to fit, centred
-    var s=Math.min(W/400,H/700), ox=(W-400*s)/2, oy=(H-700*s)/2;
+    /* قناع القصّ: مستطيل الشاشة كله بثقب على شكل الإطار نفسه
+       (evenodd) — خارجه خلفية صافية، وداخله المحتوى والتوهّج.
+       يُنشأ مرة ويُحدَّث مع كل layout (تغيّر عرض فقط). */
+    var mask=document.getElementById('mask');
+    if(!mask){
+      mask=document.createElementNS('http://www.w3.org/2000/svg','path');
+      mask.setAttribute('id','mask');
+      mask.setAttribute('fill-rule','evenodd');
+      svg.insertBefore(mask,document.getElementById('ayn'));
+    }
+    mask.setAttribute('d','M0,0 H'+W+' V'+H+' H0 Z '+FRAME_D);
+    // scale the 400x700 mockup canvas to fit, centred on the small
+    // viewport (VS) so the ع sits mid visible screen during splash
+    var s=Math.min(W/400,VS/700), ox=(W-400*s)/2, oy=(VS-700*s)/2;
     var scaled=AYN_D.replace(/-?\d*\.?\d+/g,(function(){var n=0;return function(m){
       var v=parseFloat(m); var out=(n%2===0)?(ox+v*s):(oy+v*s); n++; return Math.round(out*10)/10;
     };})());
@@ -53,6 +82,7 @@
     gsap.set('#ayn',{attr:{d:FRAME_D},fillOpacity:0,stroke:'rgba(240,125,30,.55)',strokeWidth:1.5,
       strokeDasharray:'none',strokeDashoffset:0,opacity:1});
     gsap.set('#content',{clearProps:'opacity,visibility,transform'});
+    gsap.set('#mask',{opacity:1});
   }
   function build(){
     finished=false;
@@ -63,6 +93,7 @@
     var len=el.getTotalLength();
     gsap.set(el,{strokeDasharray:len,strokeDashoffset:len});
     gsap.set('#content',{autoAlpha:0,y:14});
+    gsap.set('#mask',{opacity:0});
     tl=gsap.timeline({defaults:{ease:'power3.out'},onComplete:finish});
     tl.to(el,{strokeDashoffset:0,duration:1.2,ease:'power2.inOut'})
       .to(el,{fillOpacity:1,duration:0.45,ease:'power2.out'},'-=0.45')
@@ -71,7 +102,8 @@
       .to('#ayn',{morphSVG:{shape:FRAME_D,shapeIndex:'auto'},duration:1.5,ease:'power3.inOut'},'morph')
       .to('#ayn',{fillOpacity:0,duration:1.1,ease:'power2.inOut'},'morph')
       .to('#ayn',{strokeWidth:1.5,stroke:'rgba(240,125,30,.55)',duration:1.2,ease:'power2.inOut'},'morph+=0.2')
-      .to('#content',{autoAlpha:1,y:0,duration:0.8},'morph+=1.15');
+      .to('#content',{autoAlpha:1,y:0,duration:0.8},'morph+=1.15')
+      .to('#mask',{opacity:1,duration:0.8},'morph+=1.15');
     var t=new URLSearchParams(location.search).get('t');
     if(t!==null){tl.pause(parseFloat(t)||0);}
   }
