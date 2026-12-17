@@ -13,7 +13,9 @@
    تقليل الحركة وحده يعرض الصفحة مباشرة بلا افتتاحية. التمرير
    مقفول حتى تنتهي الافتتاحية كلها (أو تُتخطى بالنقر). */
 (function(){
-  var AYN_D=document.getElementById('ayn').getAttribute('d');
+  var aynEl=document.getElementById('ayn');
+  if(!aynEl)return; /* صفحة قصيدة: لا افتتاحية هنا */
+  var AYN_D=aynEl.getAttribute('d');
   var q=document.getElementById('q');
   var content=document.getElementById('content');
   /* قفل التمرير حتى تنتهي الافتتاحية كلها: الشكل في diwan.css
@@ -120,6 +122,16 @@
     gsap.set('#content',{opacity:1,visibility:'visible'});
     gsap.set(HEAD,{autoAlpha:0,y:14,force3D:true});
     gsap.set(REST,{autoAlpha:0});
+    /* صفوف القائمة تطلع متتابعة بعد وصول العين، لا أثناء مورفها:
+       الظاهر على الشاشة وحده يُتتابع (transform/opacity لصفوف
+       صغيرة)، وما تحت الطية يظهر دفعة واحدة فلا طبقات زائدة. */
+    var itemEls=[].slice.call(document.querySelectorAll('#content .item'));
+    gsap.set(itemEls,{y:16});
+    var visItems=itemEls.filter(function(it){
+      return !it.hidden&&it.getBoundingClientRect().top<VH+40;
+    });
+    var restEls=itemEls.filter(function(it){return visItems.indexOf(it)===-1;})
+      .concat([].slice.call(document.querySelectorAll('#content footer')));
     tl=gsap.timeline({defaults:{ease:'power3.out'},onComplete:finish});
     tl.to(el,{strokeDashoffset:0,duration:1.2,ease:'power2.inOut'})
       .to(el,{fillOpacity:1,duration:0.45,ease:'power2.out'},'-=0.45')
@@ -133,7 +145,9 @@
       .to(HEAD,{autoAlpha:1,y:0,duration:0.75,force3D:true},'morph+=0.6')
       /* القائمة تظهر بعد انتهاء المورف لا أثناءه، بتلاشٍ قصير
          بلا إزاحة، فلا تنافس العين على الفريمات. */
-      .to(REST,{autoAlpha:1,duration:0.45,ease:'power2.out'},'morph+=1.3')
+      .to(visItems,{autoAlpha:1,y:0,duration:0.5,ease:'power2.out',
+        stagger:{amount:0.45,ease:'power1.out'}},'morph+=1.2')
+      .to(restEls,{autoAlpha:1,y:0,duration:0.4,ease:'power2.out'},'morph+=1.2')
       /* وصلت العين حدًّا لمربع البحث: لمعة برتقالية قصيرة، ثم
          تتلاشى وحدّ البحث الطبيعي يظهر تحتها بنفس اللحظة. */
       .addLabel('land','morph+=1.25')
@@ -192,10 +206,20 @@
   });
 })();
 
+/* بحث وتصنيف الفهرس + أنميشنه بـGSAP: الفلترة والبحث يحرّكان
+   الصفوف بـFlip (الداخل يظهر منزلقًا والخارج يتلاشى والباقي ينزلق
+   لمكانه)، العدّاد يعدّ رقميًا، تركيز البحث يكبّره قليلًا بتوهّج
+   برتقالي، واختيار الشريحة نبضة صغيرة. تقليل الحركة أو غياب
+   GSAP/Flip أو أثناء الافتتاحية: تطبيق فوري بلا حركة. */
 (function(){
+  var q=document.getElementById('q');
+  if(!q)return; /* صفحة قصيدة */
   var items=[].slice.call(document.querySelectorAll('.item'));
-  var q=document.getElementById('q'),count=document.getElementById('count'),empty=document.getElementById('empty');
+  var count=document.getElementById('count'),empty=document.getElementById('empty');
   var sel={meter:'',theme:''};
+  var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var canFlip=!RM&&typeof gsap!=='undefined'&&typeof Flip!=='undefined';
+  if(canFlip)gsap.registerPlugin(Flip);
   function norm(s){return (s||'')
     .replace(/[\u064B-\u0652\u0670\u0640]/g,'')
     .replace(/[إأآا]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي')
@@ -205,8 +229,19 @@
     it._hay=norm((b?b.textContent:'')+' '+(s?s.textContent:''));
     it._hay2=it._hay.replace(/ /g,'');
   });
-  function apply(){
-    var needle=norm(q.value),shown=0;
+  var shownNow=items.length,countObj={v:items.length},countTween=null;
+  function countText(n){return n===items.length?items.length+' قصيدة':n+' من '+items.length+' قصيدة';}
+  function setCount(n,animate){
+    if(countTween){countTween.kill();countTween=null;}
+    if(!animate||RM||typeof gsap==='undefined'){
+      countObj.v=n;count.textContent=countText(n);return;
+    }
+    countTween=gsap.to(countObj,{v:n,duration:0.45,ease:'power2.out',
+      onUpdate:function(){count.textContent=countText(Math.round(countObj.v));},
+      onComplete:function(){countObj.v=n;count.textContent=countText(n);countTween=null;}});
+  }
+  function apply(animate){
+    var needle=norm(q.value),shown=0,okList=[];
     items.forEach(function(it){
       var ok=true;
       if(needle&&it._hay.indexOf(needle)===-1&&it._hay2.indexOf(needle.replace(/ /g,''))===-1)ok=false;
@@ -219,12 +254,51 @@
         if(sel.theme==='__none__'){if(th.length)ok=false;}
         else if(th.indexOf(sel.theme)===-1)ok=false;
       }
-      it.hidden=!ok; if(ok)shown++;
+      okList.push(ok); if(ok)shown++;
     });
-    count.textContent=shown===32?'32 قصيدة':shown+' من 32 قصيدة';
+    var splash=document.documentElement.classList.contains('splash');
+    if(!animate||!canFlip||splash){
+      items.forEach(function(it,i){it.hidden=!okList[i];});
+      empty.hidden=shown!==0;
+      shownNow=shown;setCount(shown,false);
+      return;
+    }
+    /* كتابة سريعة بالبحث: اقتل أي Flip جارٍ وابدأ من الحالة
+       البصرية الحالية حتى لا تتراكم الحركات أو تقفز الصفوف. */
+    Flip.killFlipsOf(items);
+    var contentEl=document.getElementById('content');
+    var h0=contentEl?contentEl.offsetHeight:0;
+    var state=Flip.getState(items);
+    items.forEach(function(it,i){it.hidden=!okList[i];});
+    /* الصفوف تصير مطلقة الموضع أثناء Flip فينهار ارتفاع الحاوية
+       ويقفز الفوتر؛ نثبّت الارتفاع القديم ونحرّكه للجديد بنفس
+       مدة الحركة فيتحرك الفوتر بسلاسة مع الصفوف. */
+    if(contentEl){
+      var h1=contentEl.offsetHeight;
+      contentEl.style.minHeight=h0+'px';
+      gsap.to(contentEl,{minHeight:h1,duration:0.45,ease:'power2.inOut',
+        overwrite:'auto',
+        onComplete:function(){contentEl.style.minHeight='';}});
+    }
     empty.hidden=shown!==0;
+    if(shown===0){
+      gsap.fromTo(empty,{autoAlpha:0,y:8},{autoAlpha:1,y:0,duration:0.35,
+        ease:'power2.out',overwrite:'auto',
+        onComplete:function(){gsap.set(empty,{clearProps:'opacity,visibility,transform'});}});
+    }
+    Flip.from(state,{duration:0.45,ease:'power2.inOut',absolute:true,scale:false,
+      onEnter:function(els){
+        return gsap.fromTo(els,{opacity:0,y:16},
+          {opacity:1,y:0,duration:0.4,ease:'power2.out',stagger:0.03,overwrite:'auto'});
+      },
+      onLeave:function(els){
+        return gsap.to(els,{opacity:0,y:-12,duration:0.3,ease:'power2.in',overwrite:'auto'});
+      },
+      onComplete:function(){gsap.set(items,{clearProps:'opacity,transform'});}
+    });
+    shownNow=shown;setCount(shown,true);
   }
-  q.addEventListener('input',apply);
+  q.addEventListener('input',function(){apply(true);});
   [['meterRow','meter'],['themeRow','theme']].forEach(function(pair){
     var row=document.getElementById(pair[0]);
     row.addEventListener('click',function(e){
@@ -232,8 +306,90 @@
       row.querySelectorAll('.chip').forEach(function(c){c.classList.remove('on');});
       btn.classList.add('on');
       sel[pair[1]]=btn.dataset[pair[1]]||'';
-      apply();
+      if(!RM&&typeof gsap!=='undefined'){
+        gsap.fromTo(btn,{scale:1},{scale:1.07,duration:0.14,yoyo:true,repeat:1,
+          ease:'power2.out',overwrite:'auto',
+          onComplete:function(){gsap.set(btn,{clearProps:'transform'});}});
+      }
+      apply(true);
     });
   });
-  apply();
+  /* تركيز البحث: تكبير خفيف وتوهّج برتقالي بـGSAP (الحدّ نفسه
+     من CSS :focus)؛ عند الخروج يرجع وينظّف الستايل المضمّن. */
+  if(!RM&&typeof gsap!=='undefined'){
+    q.addEventListener('focus',function(){
+      gsap.to(q,{scale:1.012,duration:0.35,ease:'power2.out',overwrite:'auto',
+        boxShadow:'0 0 0 3px rgba(240,125,30,.45), 0 10px 30px rgba(240,125,30,.12)'});
+    });
+    q.addEventListener('blur',function(){
+      gsap.to(q,{scale:1,duration:0.35,ease:'power2.out',overwrite:'auto',
+        boxShadow:'0 0 0 0 rgba(240,125,30,0), 0 0 0 rgba(240,125,30,0)',
+        onComplete:function(){gsap.set(q,{clearProps:'transform,boxShadow'});}});
+    });
+  }
+  apply(false);
+})();
+
+/* صفحات القصائد: الأبيات تنكشف شطرًا شطرًا بإيقاع البيت (الشطران
+   متقاربان وبين بيت وبيت فاصل أطول)، العنوان والميتا أولًا
+   والسابق/التالي أخيرًا. القصائد الطويلة ينضغط تتابعها بسقف
+   زمني فلا تطول الحركة، والتمرير غير مقفول هنا. السابق/التالي
+   ينزلق كتقليب صفحة ثم ينتقل، مع مهلة احتياطية للانتقال حتى
+   لا يتعطل التنقل أبدًا. تقليل الحركة أو غياب GSAP: ظهور فوري.
+   سكربت ما قبل الرسم بالصفحة يضيف html.poem-anim فيخفي النص
+   قبل أول رسم (لا وميض)، وله مهلة احتياطية تزيله إن فشل التحميل. */
+(function(){
+  var main=document.querySelector('body.page-poem main');
+  if(!main)return; /* فهرس الديوان */
+  var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(window.__poemFallback){clearTimeout(window.__poemFallback);window.__poemFallback=null;}
+  var root=document.documentElement;
+  if(RM||typeof gsap==='undefined'){root.classList.remove('poem-anim');return;}
+  gsap.ticker.lagSmoothing(0);
+  var head=[main.querySelector(':scope > a'),main.querySelector('h1'),
+            main.querySelector('.sub'),main.querySelector('.meta')]
+           .filter(function(el){return !!el;});
+  var flow=[].slice.call(main.querySelectorAll('.line,h2,.note'));
+  var tail=[main.querySelector('.nav'),main.querySelector('footer')]
+           .filter(function(el){return !!el;});
+  /* إيقاع البيت: كل شطرين بيت؛ العناوين الفرعية والملاحظات تأخذ
+     موضعها من عدد الأبيات قبلها فلا تكسر الإيقاع. */
+  var lineNo=0,slots=flow.map(function(el){
+    if(el.classList.contains('line')){
+      var s={el:el,pair:Math.floor(lineNo/2),within:lineNo%2};lineNo++;return s;
+    }
+    return {el:el,pair:Math.ceil(lineNo/2),within:0};
+  });
+  var pairs=Math.max(1,Math.ceil(lineNo/2));
+  var pairGap=Math.min(0.3,1.9/pairs);
+  var withinGap=Math.min(0.1,pairGap*0.45);
+  var flowStart=0.35;
+  gsap.set(head,{autoAlpha:0,y:14});
+  gsap.set(flow,{autoAlpha:0,y:12});
+  gsap.set(tail,{autoAlpha:0,y:10});
+  root.classList.remove('poem-anim'); /* الإخفاء صار بيد GSAP الآن */
+  var all=head.concat(flow,tail);
+  var tl=gsap.timeline({defaults:{ease:'power2.out'},
+    onComplete:function(){gsap.set(all,{clearProps:'opacity,visibility,transform'});}});
+  tl.to(head,{autoAlpha:1,y:0,duration:0.55,stagger:0.09},0);
+  slots.forEach(function(s){
+    tl.to(s.el,{autoAlpha:1,y:0,duration:0.55},
+          flowStart+s.pair*pairGap+s.within*withinGap);
+  });
+  tl.to(tail,{autoAlpha:1,y:0,duration:0.5,stagger:0.08},
+        flowStart+pairs*pairGap+0.15);
+  /* السابق/التالي: انزلاق كتقليب صفحة (التالي يمينًا في RTL
+     والسابق يسارًا) ثم انتقال؛ النقر المعدَّل يبقى طبيعيًا. */
+  main.querySelectorAll('.nav a').forEach(function(a){
+    a.addEventListener('click',function(e){
+      if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
+      e.preventDefault();
+      var next=a.textContent.indexOf('التالي')>-1;
+      var href=a.href,done=false;
+      function go(){if(!done){done=true;window.location.href=href;}}
+      setTimeout(go,450);
+      gsap.to(main,{x:next?46:-46,autoAlpha:0,duration:0.32,
+        ease:'power2.in',overwrite:'auto',onComplete:go});
+    });
+  });
 })();
