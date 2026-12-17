@@ -1,0 +1,28 @@
+/* ============================================================
+   omrhmza.github.io — الستايل المركزي المشترك
+   خط ثمانية (مستضاف ذاتيًا في fonts/) + متغيرات الألوان + قاعدة عامة.
+   قواعد كل مشروع في ملفه: css/card.css · diwan/css/diwan.css ·
+   rom-patcher/css/patcher.css — تُربط بعد هذا الملف.
+   ============================================================ */
+
+/* ---------- الخط والمتغيرات المشتركة ---------- */
+@font-face{font-family:'Thmanyah';src:url('../fonts/ThmanyahSerifDisplay-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:'Thmanyah';src:url('../fonts/ThmanyahSerifDisplay-Bold.woff2') format('woff2');font-weight:700;font-style:normal;font-display:swap}
+:root{
+  --bg:#170B02; --card1:#2B1607; --card2:#1D0E03;
+  --ink:#F6EAD9; --muted:#B9A888; --orange:#F07D1E;
+  --line:rgba(246,234,217,.13); --frame:rgba(240,125,30,.30);
+  --surface:var(--card1); --text:var(--ink);
+}
+
+/* ---------- قاعدة عامة ---------- */
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Thmanyah',Georgia,serif}
+
+/* ---------- إضافات مركزية: تركيز لوحة المفاتيح وتقليل الحركة ---------- */
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){
+  html{scroll-behavior:auto}
+  body.page-diwan .chip:active{transform:none}
+}
