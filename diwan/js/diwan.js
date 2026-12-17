@@ -1,18 +1,44 @@
-/* افتتاحية العين (مرة واحدة — كانت مكررة) + بحث وتصنيف الديوان */
+/* افتتاحية العين + بحث وتصنيف الديوان.
+   مصدر هذا الملف: ~/workspace/tools/diwan.js — الباني ينسخه إلى
+   diwan/js/diwan.js، فعدّله هناك لا في الناتج.
+   الإطار (إصلاح عمر 17 كانون الأول 2026): كان مستطيلًا مستدير الحواف
+   عائمًا لا يغطي شيئًا ويقفز حجمه مع ظهور/اختفاء شريط المتصفح العلوي.
+   الآن: (1) أبعاد ثابتة مقاسة بـ100svh ومقفلة عند التحميل، ولا يُعاد
+   القياس إلا إذا تغيّر العرض (تدوير/نافذة)، فتغيّر الارتفاع وحده من
+   شريط المتصفح لا يحرّك الإطار ولا العين. (2) الإطار يطابق حافة عمود
+   المحتوى نفسه (نفس max-width وحشوة #content) فيصير حدّ لوحة الأدوات
+   وقائمة القصائد لا مستطيلًا عائمًا حول فراغ. */
 (function(){
   var FRAME_D='', AYN_D=document.getElementById('ayn').getAttribute('d');
   var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var KEY='diwan-ayn-splash';
   var tl=null, finished=false;
+  var VW=0, VH=0; /* أبعاد مقفلة: لا تتغير مع شريط المتصفح */
+  function measure(){
+    VW=window.innerWidth;
+    var probe=document.createElement('div');
+    probe.style.cssText='position:fixed;top:0;left:0;width:0;height:100svh;visibility:hidden;pointer-events:none';
+    document.body.appendChild(probe);
+    VH=probe.offsetHeight||window.innerHeight;
+    probe.remove();
+  }
   function layout(){
-    var W=window.innerWidth, H=window.innerHeight;
+    if(!VW)measure();
+    var W=VW, H=VH;
     var svg=document.getElementById('geo');
     svg.setAttribute('viewBox','0 0 '+W+' '+H);
-    var r=30, i=14;
-    FRAME_D='M'+(i+r)+','+i+' H'+(W-i-r)+' A'+r+','+r+' 0 0 1 '+(W-i)+','+(i+r)+
-            ' V'+(H-i-r)+' A'+r+','+r+' 0 0 1 '+(W-i-r)+','+(H-i)+
-            ' H'+(i+r)+' A'+r+','+r+' 0 0 1 '+i+','+(H-i-r)+
-            ' V'+(i+r)+' A'+r+','+r+' 0 0 1 '+(i+r)+','+i+' Z';
+    svg.setAttribute('preserveAspectRatio','none');
+    /* حافة عمود المحتوى: #content ‏max-width:680 وحشوة
+       clamp(30px,11vw,64px) — الإطار على نفس الحافة بالضبط،
+       وحوافه 26px كحواف لوحة الأدوات، فيقرأ حدًّا للعمود. */
+    var colW=Math.min(W,680);
+    var pad=Math.min(64,Math.max(30,W*0.11));
+    var x=Math.round(((W-colW)/2+pad)*10)/10, x2=W-x;
+    var y=14, y2=H-y, r=26;
+    FRAME_D='M'+(x+r)+','+y+' H'+(x2-r)+' A'+r+','+r+' 0 0 1 '+x2+','+(y+r)+
+            ' V'+(y2-r)+' A'+r+','+r+' 0 0 1 '+(x2-r)+','+y2+
+            ' H'+(x+r)+' A'+r+','+r+' 0 0 1 '+x+','+(y2-r)+
+            ' V'+(y+r)+' A'+r+','+r+' 0 0 1 '+(x+r)+','+y+' Z';
     // scale the 400x700 mockup canvas to fit, centred
     var s=Math.min(W/400,H/700), ox=(W-400*s)/2, oy=(H-700*s)/2;
     var scaled=AYN_D.replace(/-?\d*\.?\d+/g,(function(){var n=0;return function(m){
@@ -24,12 +50,13 @@
     finished=true;
     try{sessionStorage.setItem(KEY,'1');}catch(e){}
     document.documentElement.classList.remove('splash');
-    gsap.set('#ayn',{attr:{d:FRAME_D},fillOpacity:0,stroke:'#F07D1E',strokeWidth:2,
+    gsap.set('#ayn',{attr:{d:FRAME_D},fillOpacity:0,stroke:'rgba(240,125,30,.55)',strokeWidth:1.5,
       strokeDasharray:'none',strokeDashoffset:0,opacity:1});
     gsap.set('#content',{clearProps:'opacity,visibility,transform'});
   }
   function build(){
     finished=false;
+    if(Math.abs(window.innerWidth-VW)>1)measure();
     var scaled=layout();
     var el=document.getElementById('ayn');
     gsap.set(el,{attr:{d:scaled},fillOpacity:0,stroke:'#F6EAD9',strokeWidth:2.5,opacity:1});
@@ -43,7 +70,7 @@
       .addLabel('morph')
       .to('#ayn',{morphSVG:{shape:FRAME_D,shapeIndex:'auto'},duration:1.5,ease:'power3.inOut'},'morph')
       .to('#ayn',{fillOpacity:0,duration:1.1,ease:'power2.inOut'},'morph')
-      .to('#ayn',{strokeWidth:2,stroke:'#F07D1E',duration:1.2,ease:'power2.inOut'},'morph+=0.2')
+      .to('#ayn',{strokeWidth:1.5,stroke:'rgba(240,125,30,.55)',duration:1.2,ease:'power2.inOut'},'morph+=0.2')
       .to('#content',{autoAlpha:1,y:0,duration:0.8},'morph+=1.15');
     var t=new URLSearchParams(location.search).get('t');
     if(t!==null){tl.pause(parseFloat(t)||0);}
@@ -68,9 +95,14 @@
   });
   var rz;
   window.addEventListener('resize',function(){
+    /* تغيّر الارتفاع وحده = شريط المتصفح يظهر/يختفي: تجاهل تام،
+       الإطار والعين لا يقفزان. إعادة القياس عند تغيّر العرض فقط. */
+    if(Math.abs(window.innerWidth-VW)<2)return;
     clearTimeout(rz);
     rz=setTimeout(function(){
+      if(Math.abs(window.innerWidth-VW)<2)return;
       if(tl&&tl.isActive()){tl.progress(1);}
+      measure();
       layout();
       if(finished)finish();
     },150);
