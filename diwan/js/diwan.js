@@ -9,13 +9,12 @@
    وسطح المكتب، وتظهر اللوحة والقائمة أثناء التحول، ثم تلمع العين
    برتقالية لحظة فوق الحدّ وتتلاشى بينما يظهر حدّ البحث الطبيعي
    تحتها. أثناء الافتتاحية حدّ #q شفاف (html.splash في diwan.css)
-   حتى لا يظهر حدّان. زيارة مكررة بالجلسة أو تقليل الحركة: الصفحة
-   مباشرة بلا افتتاحية. */
+   حتى لا يظهر حدّان. الافتتاحية تنعاد مع كل تحميل/تحديث للصفحة؛
+   تقليل الحركة وحده يعرض الصفحة مباشرة بلا افتتاحية. */
 (function(){
   var AYN_D=document.getElementById('ayn').getAttribute('d');
   var q=document.getElementById('q');
   var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var KEY='diwan-ayn-splash';
   var tl=null, finished=false, starting=false;
   var VW=0, VH=0, SEARCH_D='';
   function probeSvh(){
@@ -59,7 +58,6 @@
   }
   function finish(){
     finished=true;
-    try{sessionStorage.setItem(KEY,'1');}catch(e){}
     document.documentElement.classList.remove('splash');
     q.classList.remove('border-in');
     if(typeof gsap!=='undefined'){
@@ -110,9 +108,7 @@
     document.documentElement.classList.remove('splash'); return;
   }
   gsap.registerPlugin(MorphSVGPlugin);
-  var played=false;
-  try{played=sessionStorage.getItem(KEY)==='1';}catch(e){}
-  if(RM||played){ finish(); } else { scheduleBuild(); }
+  if(RM){ finish(); } else { scheduleBuild(); }
   document.addEventListener('click',function(e){
     if(e.target.id==='replay')return;
     if(tl&&tl.isActive()){ tl.progress(1); finish(); }
