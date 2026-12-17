@@ -42,7 +42,16 @@ html.splash body.page-diwan #geo{will-change:transform;transform:translateZ(0)}
 html.splash body.page-diwan #tools{box-shadow:none}
 body.page-diwan #ayn{fill:var(--ink);fill-opacity:0;stroke:var(--orange);stroke-width:0;stroke-linejoin:round;opacity:0}
 body.page-diwan #content{position:relative;z-index:1;max-width:680px;margin:0 auto;padding:64px clamp(30px,11vw,64px) 72px}
-html.splash{overflow:hidden}
+/* قفل التمرير حتى تنتهي الافتتاحية كلها (قرار عمر): overflow وحده
+   على html لا يكفي على الهاتف — الجسم ثابت بموضعه فلا تمرير
+   باللمس ولا بالعجلة، وtouch-action/overscroll يمنعان السحب
+   والارتداد. عند فك القفل التمرير صفر أصلًا فلا قفزة تخطيط،
+   وscrollbar-gutter يثبّت عرض المحتوى سطحَ مكتبٍ. تقليل الحركة
+   لا يضيف splash أصلًا فلا قفل عنده أبدًا. */
+html{scrollbar-gutter:stable}
+html.splash{height:100%;overflow:hidden;overscroll-behavior:none}
+html.splash body.page-diwan{position:fixed;inset:0;width:100%;height:100%;
+  overflow:hidden;touch-action:none;overscroll-behavior:none}
 html.splash #content{opacity:0;pointer-events:none}
 body.page-diwan h1{font-size:clamp(37px,9.5vw,49px);font-weight:800;line-height:1.25;margin:10px 0 4px;text-align:center}
 body.page-diwan .sub{margin-top:8px;font-size:15.5px;font-weight:700;color:var(--warm);letter-spacing:.4px;margin-bottom:30px;text-align:center}
