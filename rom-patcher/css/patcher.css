@@ -1,0 +1,31 @@
+/* الباتشر فقط — يُربط بعد css/site.css وcss/card.css */
+/* ---------- الباتشر فقط ---------- */
+body.page-patcher .desc{margin-top:20px;padding:2px 4px 0;font-size:14px;line-height:1.7;color:var(--ink)}
+body.page-patcher #msg{margin-top:14px;color:var(--muted);font-size:13.5px;font-weight:700;min-height:20px}
+body.page-patcher .credit{margin-top:18px;font-size:13.5px;color:var(--muted)}
+body.page-patcher .credit a{color:var(--orange);text-decoration:none}
+body.page-patcher input[type=file]{display:none}
+body.page-patcher .patchsel.on{border-color:var(--orange);background:rgba(240,125,30,.08)}
+body.page-patcher .sel{margin-inline-start:auto;font:inherit;font-size:14px;font-weight:700;color:var(--ink);background:rgba(246,234,217,.05);border:1px solid var(--line);border-radius:10px;padding:6px 8px;max-width:55%}
+body.page-patcher .sel option{background:#2B1607;color:var(--ink)}
+body.page-patcher .step{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:999px;background:var(--orange);color:#170B02;font-weight:800;font-size:14px;flex:none}
+body.page-patcher .drop{border-style:dashed !important;padding:18px 15px !important}
+body.page-patcher #go:disabled{opacity:.45;cursor:not-allowed}
+body.page-patcher input[type=radio]{appearance:none;-webkit-appearance:none;width:20px;height:20px;border-radius:999px;border:1px solid var(--line);background:rgba(246,234,217,.05);cursor:pointer;position:relative;flex:none;transition:border-color .38s cubic-bezier(.25,.6,.35,1),background .45s ease,box-shadow .45s ease}
+body.page-patcher input[type=radio]::after{content:'';position:absolute;inset:4px;border-radius:999px;background:var(--orange);transform:scale(0);transition:transform .38s cubic-bezier(.25,.6,.35,1)}
+body.page-patcher input[type=radio]:checked{border-color:var(--orange);background:rgba(240,125,30,.10);box-shadow:0 0 0 2.5px rgba(240,125,30,.35)}
+body.page-patcher input[type=radio]:checked::after{transform:scale(1)}
+body.page-patcher #go{transition:opacity .45s ease,transform .38s cubic-bezier(.25,.6,.35,1),box-shadow .45s ease,background .45s ease,border-color .45s ease}
+body.page-patcher #msg{transition:opacity .45s ease}
+body.page-patcher .swapin{animation:swapin .45s cubic-bezier(.16,1,.3,1)}
+@keyframes swapin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+body.page-patcher{overflow-y:auto;flex-direction:column;justify-content:flex-start}
+body.page-patcher .footer{position:relative;z-index:2;margin-top:22px;padding-bottom:22px;text-align:center;font-size:13.5px;color:var(--muted)}
+body.page-patcher .footer a{color:var(--orange);text-decoration:none;font-weight:700}
+body.page-patcher #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,16px);opacity:0;pointer-events:none;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:999px;padding:12px 20px;font-size:14.5px;z-index:10;transition:opacity .45s ease,transform .45s cubic-bezier(.16,1,.3,1)}
+body.page-patcher #toast.show{opacity:1;transform:translate(-50%,0)}
+body.page-patcher .patch-drop{flex-direction:column;align-items:stretch;gap:12px}
+body.page-patcher .patch-head{display:flex;align-items:center;gap:13px}
+body.page-patcher .patch-modes{display:flex;gap:18px}
+body.page-patcher .patch-mode{display:flex;align-items:center;gap:10px}
+body.page-patcher .sel-block{margin:0;max-width:100%}
