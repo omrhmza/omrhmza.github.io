@@ -10,10 +10,39 @@
    برتقالية لحظة فوق الحدّ وتتلاشى بينما يظهر حدّ البحث الطبيعي
    تحتها. أثناء الافتتاحية حدّ #q شفاف (html.splash في diwan.css)
    حتى لا يظهر حدّان. الافتتاحية تنعاد مع كل تحميل/تحديث للصفحة؛
-   تقليل الحركة وحده يعرض الصفحة مباشرة بلا افتتاحية. */
+   تقليل الحركة وحده يعرض الصفحة مباشرة بلا افتتاحية. التمرير
+   مقفول حتى تنتهي الافتتاحية كلها (أو تُتخطى بالنقر). */
 (function(){
   var AYN_D=document.getElementById('ayn').getAttribute('d');
   var q=document.getElementById('q');
+  var content=document.getElementById('content');
+  /* قفل التمرير حتى تنتهي الافتتاحية كلها: الشكل في diwan.css
+     (html.splash: جسم ثابت + touch-action none)، وهنا منع إضافي
+     للعجلة/اللمس/مفاتيح التمرير، وinert على المحتوى حتى لا يصل
+     التركيز (Tab) لمربع البحث أو الروابط فيمرّر المتصفح إليها.
+     يُفكّ القفل في finish() فقط: اكتمال، أو نقر تخطٍّ، أو تقليل
+     حركة (لا قفل عنده أصلًا). */
+  function lockScroll(){
+    if(content)content.inert=true;
+    q.disabled=true;
+  }
+  function unlockScroll(){
+    if(content)content.inert=false;
+    q.disabled=false;
+  }
+  function toTop(){
+    try{window.scrollTo({top:0,left:0,behavior:'instant'});}
+    catch(e){window.scrollTo(0,0);}
+  }
+  ['wheel','touchmove'].forEach(function(ev){
+    window.addEventListener(ev,function(e){
+      if(document.documentElement.classList.contains('splash'))e.preventDefault();
+    },{passive:false});
+  });
+  window.addEventListener('keydown',function(e){
+    if(!document.documentElement.classList.contains('splash'))return;
+    if([' ','ArrowDown','ArrowUp','PageDown','PageUp','Home','End'].indexOf(e.key)>-1)e.preventDefault();
+  });
   var RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var tl=null, finished=false, starting=false;
   var VW=0, VH=0, SEARCH_D='';
@@ -63,7 +92,11 @@
   var REST='#content .item,#content footer';
   function finish(){
     finished=true;
+    var wasSplash=document.documentElement.classList.contains('splash');
     document.documentElement.classList.remove('splash');
+    /* فك القفل والتمرير صفر بنفس الإطار قبل أي رسم: لا قفزة */
+    if(wasSplash)toTop();
+    unlockScroll();
     q.classList.remove('border-in');
     if(typeof gsap!=='undefined'){
       gsap.set('#ayn',{opacity:0});
@@ -72,7 +105,8 @@
   }
   function build(){
     finished=false;
-    window.scrollTo(0,0);
+    lockScroll();
+    toTop();
     q.classList.remove('border-in');
     /* قياس مربع البحث بموضعه النهائي قبل إزاحة الظهور */
     gsap.set('#content,'+HEAD+','+REST,{clearProps:'opacity,visibility,transform'});
@@ -113,13 +147,15 @@
   function scheduleBuild(){
     if(starting)return;
     starting=true;
+    lockScroll();
     var ready=(document.fonts&&document.fonts.ready)?document.fonts.ready:Promise.resolve();
     Promise.race([ready,new Promise(function(res){setTimeout(res,600);})])
       .then(function(){starting=false; if(!finished)build();});
   }
   if(typeof gsap==='undefined'||typeof MorphSVGPlugin==='undefined'){
     document.getElementById('ayn').style.opacity='0';
-    document.documentElement.classList.remove('splash'); return;
+    document.documentElement.classList.remove('splash');
+    unlockScroll(); return;
   }
   gsap.registerPlugin(MorphSVGPlugin);
   /* بلا تنعيم تأخير: عند سقوط فريم لا يتمدد زمن الحركة فيُحسّ
@@ -133,9 +169,10 @@
   });
   document.getElementById('replay').addEventListener('click',function(){
     if(RM)return;
-    window.scrollTo(0,0);
+    toTop();
     finished=false;
     document.documentElement.classList.add('splash');
+    lockScroll();
     if(tl)tl.kill();
     scheduleBuild();
   });
